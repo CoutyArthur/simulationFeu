@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <title>Simulation de feu tiré du papier FireX</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <style>
+      :root
+      {
+        --bg:#0b0c0f;--panel:rgba(235,235,240,.88);
+        --fg:#1c1c20;--mut:#5f5f68;
+        --acc:#e8591a;
+        box-sizing:border-box;
+        padding-top:env(safe-area-inset-top,0px);
+        padding-bottom:env(safe-area-inset-bottom,0px)
+      }
+      @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+                                                                          --panel:rgba(24,25,29,.88);
+                                                                          --fg:#e8e6e3;
+                                                                          --mut:#9a9aa0
+                                                                        }}
+      :root[data-theme="dark"]
+      {
+        --panel:rgba(24,25,29,.88);
+        --fg:#e8e6e3;
+        --mut:#9a9aa0
+      }
+      html,body
+      {
+        height:100%;
+        margin:0;
+        background:var(--bg);
+        font:13px/1.4 
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        overflow:hidden}
+      canvas
+      {
+        display:block;
+        touch-action:none
+      }
+      #ui
+      {
+        position:fixed;
+        left:8px;
+        top:calc(8px + env(safe-area-inset-top,0px));
+        width:236px;
+        max-height:calc(100% - 16px);
+        overflow:auto;
+        background:var(--panel);
+        color:var(--fg);
+        border-radius:10px;
+        padding:10px 12px;
+        backdrop-filter:blur(6px)
+      }
+      #ui h1
+      {
+        font-size:14px;
+        margin:0 0 6px
+      }
+      #ui label
+      {
+        display:block;
+        margin-top:7px;
+        color:var(--mut)
+      }
+      #ui label b
+      {
+        float:right;
+        color:var(--fg);
+        font-weight:500
+      }
+      #ui input[type=range]
+      {
+        width:100%;
+        accent-color:var(--acc)
+      }
+      .row
+      {
+        display:flex;
+        gap:6px;
+        margin-top:9px;
+        flex-wrap:wrap
+      }
+      button,select
+      {
+        font:inherit;
+        padding:4px 9px;
+        border-radius:6px;
+        border:1px solid var(--mut);
+        background:transparent;
+        color:var(--fg);
+        cursor:pointer
+      }
+      button.p
+      {
+        background:var(--acc);
+        border-color:var(--acc);
+        color:#fff
+      }
+      #hud
+      {
+        margin-top:9px;color:var(--mut);
+        font-variant-numeric:tabular-nums;
+        white-space:pre
+      }
+      #chart
+      {
+        width:100%;
+        height:48px;
+        margin-top:6px;
+        border:1px solid var(--mut);
+        border-radius:4px
+      }
+      #err
+      {position:fixed;
+        inset:40% 10% auto;
+        color:#fff;
+        text-align:center;
+        display:none
+      }
+    </style>
+  </head>
+  <body>
+<div id="ui">
+  <h1>Fire-X simplifié</h1>
+  <label>Richesse du mélange (méthane + air)
+    <b id="v_fuel"></b>
+  </label>
+  <input id="fuel" type="range" min="0" max="1" step="0.01" value="0.5">
+  <label>Rendement φ de combustion
+    <b id="v_phi"></b>
+  </label>
+  <input id="phi" type="range" min="0.2" max="1" step="0.01" value="1">
+  <label>O₂ ambiant (%)
+    <b id="v_o2"></b>
+  </label>
+  <input id="o2" type="range" min="0" max="23.3" step="0.1" value="23.3">
+  <label>Rayonnement ε
+    <b id="v_rad"></b>
+  </label>
+  <input id="rad" type="range" min="0" max="6" step="0.1" value="3">
+  <label>Suie / résidus
+    <b id="v_soot"></b>
+  </label>
+  <input id="soot" type="range" min="0" max="4" step="0.05" value="1.5">
+  <label>Eau : type de buse</label>
+  <select id="buse">
+    <option value="spray">Spray</option>
+    <option value="jet">Jet laminaire</option>
+  </select>
+  <label>Eau : cible</label>
+  <select id="cible">
+    <option value="base">Base de la flamme</option>
+    <option value="haut">Haut de la flamme</option>
+  </select>
+  <label>Débit d'eau
+    <b id="v_debit"></b>
+  </label>
+  <input id="debit" type="range" min="1" max="24" step="1" value="12">
+  <label>Déplacement du gaz par l'eau
+    <b id="v_depl"></b>
+  </label>
+  <input id="depl" type="range" min="0" max="0.4" step="0.01" value="0.15">
+  <label>Vue</label>
+  <select id="mode">
+    <option value="0">Rendu (flamme + suie)</option>
+    <option value="1">Température</option>
+    <option value="2">Carburant + zone de réaction</option>
+  </select>
+  <div class="row">
+    <button class="p" id="ign">Allumer</button>
+    <button id="eau">Eau : OFF</button>
+    <button id="pause">Pause</button>
+    <button id="reset">Réinit.</button>
+  </div>
+  <div id="hud"></div>
+  <canvas id="chart" width="400" height="96"></canvas>
+  <div style="color:var(--mut);margin-top:4px">Courbe : température moyenne du domaine</div>
+</div>
+<div id="err">WebGL2 requis pour le rendu volumique 3D.</div>
+
+<!-- Ordre important : Three.js, puis le solveur de gaz, puis les particules d'eau, puis le rendu/interface -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="grilleEuler.js"></script>
+<script src="particle.js"></script>
+<script src="main.js"></script>
+</body></html>
