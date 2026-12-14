@@ -160,6 +160,7 @@ class GrilleEuler {
         for (let x = CX - 2; x <= CX + 2; x++) 
         {
           for (let y = 5; y <= 6; y++) {
+            if(Math.random()<0.5) continue;
             const currentCellTemp = idx(x, y, z); 
             if (T[currentCellTemp] < 1300) 
               T[currentCellTemp] = 1300;
@@ -370,19 +371,19 @@ class GrilleEuler {
       }
       if (Me > 0) 
       {
-        const r1 = rg / (rg + Me / Vc);                          // Éq. 29 : ρ' = ρ / (ρ + Δρl)
-        T[currentCellFluid] = (1 - r1) * TB + r1 * T[currentCellFluid];                        // Éq. 30 : mélange thermique avec la vapeur à TB
+        const r1 = rg / (rg + Me / Vc);                        
+        T[currentCellFluid] = (1 - r1) * TB + r1 * T[currentCellFluid];                        //Mélange thermique avec la vapeur à TB
         yf[currentCellFluid] *= r1;
         yo[currentCellFluid] *= r1;
         yp[currentCellFluid] *= r1;                   // Éq. 31 : dilution des espèces
-        yv[currentCellFluid] = r1 * yv[currentCellFluid] + (1 - r1);                           //         la vapeur prend la part libérée
-        v_x[currentCellFluid] = (1 - r1) * liqV_x[currentCellFluid] + r1 * v_x[currentCellFluid];                   // Éq. 32 : accélération du gaz par l'expansion
+        yv[currentCellFluid] = r1 * yv[currentCellFluid] + (1 - r1);                                 // la vapeur prend la part libérée
+        v_x[currentCellFluid] = (1 - r1) * liqV_x[currentCellFluid] + r1 * v_x[currentCellFluid];                   //Accélération du gaz par l'expansion
         v_y[currentCellFluid] = (1 - r1) * liqV_y[currentCellFluid] + r1 * v_y[currentCellFluid];
         v_z[currentCellFluid] = (1 - r1) * liqV_z[currentCellFluid] + r1 * v_z[currentCellFluid];
         this.vapTotal += Me;
       }
       liqR[currentCellFluid] = (M - Me) / M;
-      liqDT[currentCellFluid] = Tl - Tl0;               // renvoyés aux particules (Éq. 21 et 24)
+      liqDT[currentCellFluid] = Tl - Tl0;               // renvoyés aux particules
     }
   }
 
